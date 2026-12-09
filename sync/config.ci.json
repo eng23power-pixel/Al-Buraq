@@ -1,0 +1,21 @@
+{
+  "_": "إعدادات الخادم الآلي (GitHub Actions) — المسارات نسبةً إلى مجلد sync",
+  "server_dir": "..",
+  "source_dir": "../site",
+  "poi_subdir": "poi",
+  "engine": "../routing/bqroute.js",
+  "work_dir": "../work",
+  "bbox": [29.06, 38.79, 37.39, 48.61],
+  "osm": {
+    "enabled": true,
+    "url": "https://download.geofabrik.de/asia/iraq-latest.osm.pbf",
+    "state_url": "https://download.geofabrik.de/asia/iraq-updates/state.txt",
+    "pbf": "../work/iraq.osm.pbf"
+  },
+  "overture": { "enabled": true, "min_conf": 0.45 },
+  "fsq": { "enabled": true, "hf_token": "", "max_age_years": 3 },
+  "route": { "enabled": true },
+  "poi": { "base_dir": "base", "max_drop": 0.10 },
+  "deploy_cmd": "",
+  "notify": { "telegram_token": "", "telegram_chat": "", "webhook_url": "" }
+}

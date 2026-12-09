@@ -1,0 +1,106 @@
+# 🔄 خادم بيانات البُراق الآلي — يعمل كل ليلة بلا حاسبة ولا تدخّل:
+#   Geofabrik (OSM) + Overture Maps + Foursquare OS Places
+#   ⇒ شبكة الطرق + قاعدة الأماكن بلا تكرار ⇒ Cloudflare Pages (يقرأها التطبيق) + D1 (Upsert لخوادمك)
+# الأسرار المطلوبة (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  (صلاحيات: Cloudflare Pages: Edit · D1: Edit)   CLOUDFLARE_ACCOUNT_ID
+#   اختياري: HF_TOKEN (Foursquare) · TELEGRAM_TOKEN + TELEGRAM_CHAT (تنبيه) · NOTIFY_WEBHOOK
+name: Buraq data sync
+
+on:
+  schedule:
+    - cron: '17 1 * * *'        # 04:17 بتوقيت بغداد يومياً
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'إعادة البناء حتى لو لم يتغيّر شيء'
+        type: boolean
+        default: false
+      accept:
+        description: 'قبول هبوط كبير في العدد رفضه الفحص (بعد المراجعة)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: buraq-data
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BQ_SYNC_CONFIG: ${{ github.workspace }}/sync/config.ci.json
+      BQ_DATA_URL: https://engiq-buraq-data.pages.dev/
+      PAGES_PROJECT: engiq-buraq-data
+      D1_DB: buraq-places
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+      NOTIFY_WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb osmium
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ملف OSM وطبقات المصادر بين ليلة وأخرى (فلا يُنزَّل شيء لم يتغيّر)
+      - uses: actions/cache/restore@v4
+        with:
+          path: work
+          key: work-${{ github.run_id }}
+          restore-keys: work-
+
+      - name: تنزيل المنشور حالياً
+        run: python sync/ci_prepare.py
+
+      - name: المزامنة (فحص ← تنزيل ← بناء ← دمج بلا تكرار ← فحص الجودة)
+        id: sync
+        continue-on-error: true
+        run: python sync/sync.py --no-deploy ${{ inputs.force && '--force' || '' }} ${{ inputs.accept && '--accept' || '' }}
+
+      - name: حفظ الحالة والسجل
+        if: always()
+        run: python sync/ci_finish.py
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: work
+          key: work-${{ github.run_id }}
+
+      - name: Cloudflare — إنشاء المشروع وقاعدة D1 أول مرة
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npx --yes wrangler@3 pages project create "$PAGES_PROJECT" --production-branch main >/dev/null 2>&1 || true
+          npx --yes wrangler@3 d1 list --json | grep -q "\"$D1_DB\"" || npx --yes wrangler@3 d1 create "$D1_DB"
+
+      - name: D1 — Upsert تدريجي للأماكن
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          python sync/d1_upsert.py site/poi site/sync/ids.json.gz d1sql
+          for f in d1sql/part*.sql; do
+            [ -f "$f" ] || continue
+            npx --yes wrangler@3 d1 execute "$D1_DB" --remote --file "$f" --yes
+          done
+          mv d1sql/ids.json.gz.new site/sync/ids.json.gz
+
+      - name: نشر خادم البيانات (Cloudflare Pages)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@3 pages deploy site --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
+
+      - name: نتيجة المزامنة
+        if: steps.sync.outcome == 'failure'
+        run: |
+          tail -20 work/sync.log || true
+          exit 1
