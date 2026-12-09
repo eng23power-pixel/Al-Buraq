@@ -36,7 +36,7 @@ jobs:
       BQ_DATA_URL: https://engiq-buraq-data.pages.dev/
       PAGES_PROJECT: engiq-buraq-data
       D1_DB: buraq-places
-      D1_MAX: '15000'        # كل مكان ≈ 5-6 كتابات في D1 (الصف + المفتاح + فهرس البحث) ⇒ < 100 ألف (حد الخطة المجانية يومياً)
+      D1_MAX: '40000'        # مقاس فعلياً: كل مكان مع فهرس البحث ≈ كتابتان ⇒ 80 ألف < حد الخطة المجانية (100 ألف يومياً)
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
