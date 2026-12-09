@@ -41,7 +41,7 @@ jobs:
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
       NOTIFY_WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCOUNT_ID: 12eafdf1c4ab8177b9b36877c1a88f58   # رقم الحساب (ليس سراً)
     steps:
       - uses: actions/checkout@v4
 
