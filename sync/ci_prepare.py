@@ -16,6 +16,8 @@ for base, poi, route in ((DATA, 'poi/', 'route/'), (APP, 'gis/poi/', 'route/')):
     except Exception as e: print('  ', base, 'غير متاح:', e)
 if not src: sys.exit('لا مصدر للبيانات المنشورة')
 base, poi, route = src; print('المنشور حالياً من:', base)
+if base != DATA and os.path.exists(os.path.join(WORK, 'state.json')):
+    os.remove(os.path.join(WORK, 'state.json')); print('  خادم البيانات غير منشور بعد ⇒ إعادة بناء كاملة')
 save('poi/index.json', json.dumps(idx, ensure_ascii=False, separators=(',', ':')).encode())
 for p in idx['parts']: save(f"poi/{p['f']}.json", get(base + poi + p['f'] + '.json'))
 save('route/graph.json', json.dumps(g).encode())
