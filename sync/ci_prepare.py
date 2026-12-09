@@ -28,7 +28,7 @@ if base == DATA:
 for f in files:
     try: save('route/' + f, get(base + route + f, 900)); print('  ✔ route/' + f)
     except Exception as e: print('  ⚠', f, e)
-for f in ('state.json', 'ids.json.gz'):   # حالة المزامنة وخريطة D1 السابقة (تُحفظ مع المنشور)
+for f in ('state.json', 'ids2.json.gz'):   # حالة المزامنة وخريطة D1 السابقة (تُحفظ مع المنشور)
     try:
         b = get(DATA + 'sync/' + f, 60); save('sync/' + f, b)
         if f == 'state.json' and not os.path.exists(os.path.join(WORK, 'state.json')): open(os.path.join(WORK, 'state.json'), 'wb').write(b)

@@ -36,7 +36,7 @@ jobs:
       BQ_DATA_URL: https://engiq-buraq-data.pages.dev/
       PAGES_PROJECT: engiq-buraq-data
       D1_DB: buraq-places
-      D1_MAX: '40000'        # كل مكان = كتابتان في D1 ⇒ 80 ألف < حد الخطة المجانية (100 ألف يومياً)
+      D1_MAX: '15000'        # كل مكان ≈ 5-6 كتابات في D1 (الصف + المفتاح + فهرس البحث) ⇒ < 100 ألف (حد الخطة المجانية يومياً)
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
@@ -89,12 +89,12 @@ jobs:
       - name: D1 — Upsert تدريجي للأماكن
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
-          python sync/d1_upsert.py site/poi site/sync/ids.json.gz d1sql
+          python sync/d1_upsert.py site/poi site/sync/ids2.json.gz d1sql
           for f in d1sql/part*.sql; do
             [ -f "$f" ] || continue
             npx --yes wrangler@3 d1 execute "$D1_DB" --remote --file "$f" --yes
           done
-          mv d1sql/ids.json.gz.new site/sync/ids.json.gz
+          mv d1sql/ids2.json.gz.new site/sync/ids2.json.gz
 
       - name: نشر خادم البيانات (Cloudflare Pages)
         if: env.CLOUDFLARE_API_TOKEN != ''
