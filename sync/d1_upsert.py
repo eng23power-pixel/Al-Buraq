@@ -3,13 +3,17 @@
  • لكل مكان رقم ثابت = بصمة (الاسم المُطبَّع + الموقع مقرَّباً لـ ~11 م) فيبقى الرقم نفسه بين مزامنة وأخرى.
  • يُرسَل فقط الجديد والمتغيّر، والمختفي يُعلَّم gone=1 (لا يُحذف).
  • ما أُضيف يدوياً (src='manual') لا تلمسه المزامنة أبداً.
- • حدّ الكتابة لكل تشغيل (D1_MAX، افتراضياً 60 ألف) يبقيه ضمن الخطة المجانية (100 ألف كتابة يومياً)؛
+ • حدّ الكتابة لكل تشغيل (D1_MAX، بسقف ثابت 8 آلاف — انظر HARD_CAP) يبقيه ضمن الخطة المجانية (100 ألف كتابة يومياً)؛
    الدفعة الأولى (~260 ألف) تكتمل على عدة ليالٍ تلقائياً.
 الاستعمال: python d1_upsert.py <مجلد poi> <ids.json.gz السابق> <مجلد إخراج SQL>"""
 import os, sys, json, gzip, hashlib, re, time
+# 2026-12-16: سقف ثابت 8 آلاف مكان لكل ليلة (≈ 16 ألف كتابة مع فهرس البحث). حد الكتابة المجاني 100 ألف يومياً
+# مشترك بين كل تطبيقات حساب Cloudflare (البُراق، عدي، وثيق، الكاروم…)؛ كانت المزامنة تكتب ~80 ألفاً فتستنفده
+# الساعة 4 فجراً فيتوقف دخول الموظفين وحفظ الطلبات في التطبيقات الأخرى بقية اليوم. السقف يغلب أي D1_MAX أكبر.
+HARD_CAP = 8000
 sys.path.insert(0, os.path.dirname(__file__))
 from sync import clean
-poi, ids_f, out = sys.argv[1], sys.argv[2], sys.argv[3]; MAX = int(os.environ.get('D1_MAX', '15000')); os.makedirs(out, exist_ok=True)
+poi, ids_f, out = sys.argv[1], sys.argv[2], sys.argv[3]; MAX = min(int(os.environ.get('D1_MAX', '8000')), HARD_CAP); os.makedirs(out, exist_ok=True)
 idx = json.load(open(os.path.join(poi, 'index.json'), encoding='utf-8')); K = idx['kinds']
 old = json.loads(gzip.open(ids_f).read()) if os.path.exists(ids_f) else {}
 cur = {}; rows = {}
